@@ -436,19 +436,18 @@ Keep the existing seismic-intelligence repository and Git history. The migration
 ├── adf/                       # Actual exported ADF definitions
 ├── databricks/
 │   ├── notebooks/
-│   │   ├── 01_raw_to_bronze.py
-│   │   ├── 02_bronze_to_silver.py
-│   │   └── 03_silver_to_gold.py
+│   │   ├── 01_raw_to_bronze.ipynb
+│   │   ├── 02_bronze_to_silver.ipynb
+│   │   └── 03_silver_to_gold.ipynb
 │   ├── tests/
-│   │   └── 01_test_silver_data_quality.py
+│   │   └── 01_test_silver_data_quality.ipynb
 │   └── jobs/                  # Sanitized actual job definition
-├── legacy/                    # Original Mapping Data Flow version (or retain existing layout)
 ├── docs/                      # Architecture, test evidence and operational notes
 ├── scripts/                   # Existing deployment tooling
 └── .gitignore
 ```
 
-Databricks source exports (.py) or .ipynb are both valid when consistently maintained. Preserve Markdown explanations and in-code comments. The exact final workspace exports must be captured because the earlier development notebooks were edited during integration.
+Databricks source exports .ipynb are both valid when consistently maintained. Preserve Markdown explanations and in-code comments. The exact final workspace exports must be captured because the earlier development notebooks were edited during integration.
 
 If ADF is integrated with Git, use its collaboration branch and publishing workflow; do not manually overwrite generated publish artifacts. If the factory was edited in live mode, export/sync the deployed definitions first.
 
