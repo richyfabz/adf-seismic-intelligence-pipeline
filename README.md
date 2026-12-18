@@ -442,7 +442,7 @@ Keep the existing seismic-intelligence repository and Git history. The migration
 │   ├── tests/
 │   │   └── 01_test_silver_data_quality.ipynb
 │   └── jobs/                  # Sanitized actual job definition
-├── docs/                      # Architecture, test evidence and operational notes
+├── docs/                      # Architecture, test evidence, workflow images and operational notes
 ├── scripts/                   # Existing deployment tooling
 └── .gitignore
 ```
