@@ -1,0 +1,44 @@
+resources:
+  jobs:
+    job_seismic_etl_dev:
+      name: job_seismic_etl_dev
+      tasks:
+        - task_key: raw_to_bronze
+          notebook_task:
+            notebook_path: /Workspace/Users/fabunmiracheal@gmail.com/seismic_intelligence/01_raw_to_bronze
+            source: WORKSPACE
+        - task_key: bronze_to_silver
+          depends_on:
+            - task_key: raw_to_bronze
+          notebook_task:
+            notebook_path: /Workspace/Users/fabunmiracheal@gmail.com/seismic_intelligence/02_bronze_to_silver
+            base_parameters:
+              snapshot_id: "{{tasks.raw_to_bronze.values.snapshot_id}}"
+              expected_observations: "{{tasks.raw_to_bronze.values.expected_observations}}"
+            source: WORKSPACE
+        - task_key: silver_to_gold
+          depends_on:
+            - task_key: bronze_to_silver
+          notebook_task:
+            notebook_path: /Workspace/Users/fabunmiracheal@gmail.com/seismic_intelligence/03_silver_to_gold
+            base_parameters:
+              silver_version: "{{tasks.bronze_to_silver.values.silver_version}}"
+            source: WORKSPACE
+      queue:
+        enabled: true
+      parameters:
+        - name: catalog
+          default: dbw_kora_dev_interview
+        - name: env
+          default: dev
+        - name: orchestrated
+          default: "true"
+        - name: preview_enabled
+          default: "false"
+        - name: run_scd_test
+          default: "false"
+        - name: snapshot_path
+          default: ""
+        - name: write_enabled
+          default: "true"
+      performance_target: PERFORMANCE_OPTIMIZED

@@ -1,0 +1,32 @@
+{
+  "name": "ds_parquet",
+  "properties": {
+    "type": "Parquet",
+    "linkedServiceName": {
+      "referenceName": "ls_lake",
+      "type": "LinkedServiceReference"
+    },
+    "parameters": {
+      "container": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    },
+    "typeProperties": {
+      "location": {
+        "type": "AzureBlobFSLocation",
+        "fileSystem": {
+          "type": "Expression",
+          "value": "@dataset().container"
+        },
+        "folderPath": {
+          "type": "Expression",
+          "value": "@dataset().folder"
+        }
+      },
+      "compressionCodec": "snappy"
+    }
+  }
+}

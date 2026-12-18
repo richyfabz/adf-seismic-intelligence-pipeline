@@ -1,0 +1,9 @@
+{
+  "name": "ls_lake",
+  "properties": {
+    "type": "AzureBlobFS",
+    "typeProperties": {
+      "url": "https://REPLACE.dfs.core.windows.net"
+    }
+  }
+}

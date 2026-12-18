@@ -1,0 +1,7 @@
+{
+  "grain": "event_status",
+  "columns": {
+    "event_status": "string",
+    "event_status_key": "string"
+  }
+}

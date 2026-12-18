@@ -1,0 +1,13 @@
+{
+    "name": "ls_databricks_serverless",
+    "type": "Microsoft.DataFactory/factories/linkedservices",
+    "properties": {
+        "annotations": [],
+        "type": "AzureDatabricks",
+        "typeProperties": {
+            "domain": "https://adb-7405608372651829.9.azuredatabricks.net",
+            "authentication": "MSI",
+            "workspaceResourceId": "/subscriptions/11dcaebf-2298-41ac-9171-ad9ca3876ecc/resourceGroups/rg-kora-dev-interview/providers/Microsoft.Databricks/workspaces/dbw-kora-dev-interview"
+        }
+    }
+}

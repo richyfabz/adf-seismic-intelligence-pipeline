@@ -1,0 +1,7 @@
+{
+  "grain": "magnitude_type",
+  "columns": {
+    "magnitude_type": "string",
+    "magnitude_type_key": "string"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "grain": "event_id + update_ms",
+  "columns": {
+    "event_id": "string",
+    "event_ms": "long",
+    "update_ms": "long",
+    "magnitude": "double",
+    "place": "string",
+    "network_code": "string",
+    "event_type": "string",
+    "event_status": "string",
+    "magnitude_type": "string",
+    "felt_count": "integer",
+    "tsunami": "integer",
+    "significance": "integer",
+    "longitude": "double",
+    "latitude": "double",
+    "depth_km": "double",
+    "event_time_utc": "timestamp",
+    "source_updated_at": "timestamp",
+    "event_date": "date",
+    "event_hour": "timestamp",
+    "grid_id": "string",
+    "magnitude_band": "string",
+    "depth_category": "string",
+    "revision_delay_minutes": "double",
+    "is_reviewed": "boolean",
+    "is_tsunami_flagged": "boolean",
+    "event_count": "integer",
+    "payload_hash": "string"
+  }
+}

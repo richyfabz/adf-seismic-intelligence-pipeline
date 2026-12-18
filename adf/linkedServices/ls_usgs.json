@@ -1,0 +1,11 @@
+{
+  "name": "ls_usgs",
+  "properties": {
+    "type": "HttpServer",
+    "typeProperties": {
+      "url": "https://earthquake.usgs.gov/",
+      "authenticationType": "Anonymous",
+      "enableServerCertificateValidation": true
+    }
+  }
+}

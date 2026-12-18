@@ -1,0 +1,30 @@
+{
+    "name": "tr_seismic_15min",
+    "properties": {
+        "description": "Triggers the seismic intelligence PySpark pipeline every\n15 minutes to ingest fresh USGS observations and process\nthem through the Bronze, Silver and Gold Delta layers.",
+        "annotations": [],
+        "runtimeState": "Stopped",
+        "pipelines": [
+            {
+                "pipelineReference": {
+                    "referenceName": "pl_seismic_pyspark_end_to_end",
+                    "type": "PipelineReference"
+                },
+                "parameters": {
+                    "env": "dev",
+                    "feed": "earthquakes/feed/v1.0/summary/all_week.geojson",
+                    "replay_file": "LIVE"
+                }
+            }
+        ],
+        "type": "ScheduleTrigger",
+        "typeProperties": {
+            "recurrence": {
+                "frequency": "Minute",
+                "interval": 15,
+                "startTime": "2026-12-11T00:00:00Z",
+                "timeZone": "UTC"
+            }
+        }
+    }
+}

@@ -1,0 +1,2 @@
+# Architecture and grain
+Raw stores the exact HTTP response bytes; Bronze parses and serializes one envelope per snapshot, preserving the feature array and known source fields. JSON formatting may normalize numeric representations or missing versus explicit null; Raw remains authoritative. Silver expands the array and applies business rules. Gold joins dimensions to facts. All paths are private ADLS containers. The master pipeline executes Acquire → FormatBronze → RefineSilver → BuildDimensions → BuildFacts. A failure blocks downstream activities.

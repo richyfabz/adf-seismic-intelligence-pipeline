@@ -1,0 +1,13 @@
+{
+    "environment": "dev",
+    "resource_group": "rg-seismic-intelligence",
+    "factory": "adf-seismic-dev",
+    "storage_account": "stseismic",
+    "containers": [
+        "dev-raw",
+        "dev-bronze",
+        "dev-silver",
+        "dev-gold",
+        "dev-quarantine"
+    ]
+}

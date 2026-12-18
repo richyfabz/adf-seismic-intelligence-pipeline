@@ -1,0 +1,7 @@
+{
+  "grain": "network_code",
+  "columns": {
+    "network_code": "string",
+    "network_key": "string"
+  }
+}

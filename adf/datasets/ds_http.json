@@ -1,0 +1,24 @@
+{
+  "name": "ds_http",
+  "properties": {
+    "type": "Binary",
+    "linkedServiceName": {
+      "referenceName": "ls_usgs",
+      "type": "LinkedServiceReference"
+    },
+    "parameters": {
+      "path": {
+        "type": "String"
+      }
+    },
+    "typeProperties": {
+      "location": {
+        "type": "HttpServerLocation",
+        "relativeUrl": {
+          "type": "Expression",
+          "value": "@dataset().path"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "grain": "event_type",
+  "columns": {
+    "event_type": "string",
+    "event_type_key": "string"
+  }
+}

@@ -1,0 +1,140 @@
+{
+    "name": "pl_seismic_pyspark_end_to_end",
+    "properties": {
+        "activities": [
+            {
+                "name": "Acquire",
+                "type": "IfCondition",
+                "dependsOn": [],
+                "userProperties": [],
+                "typeProperties": {
+                    "expression": {
+                        "value": "@equals(pipeline().parameters.replay_file, 'LIVE')",
+                        "type": "Expression"
+                    },
+                    "ifTrueActivities": [
+                        {
+                            "name": "Ingest",
+                            "description": "Preserve original HTTP response bytes in a unique file.",
+                            "type": "Copy",
+                            "dependsOn": [],
+                            "policy": {
+                                "timeout": "0.00:05:00",
+                                "retry": 2,
+                                "retryIntervalInSeconds": 30
+                            },
+                            "userProperties": [],
+                            "typeProperties": {
+                                "source": {
+                                    "type": "BinarySource",
+                                    "storeSettings": {
+                                        "type": "HttpReadSettings",
+                                        "requestMethod": "GET"
+                                    },
+                                    "formatSettings": {
+                                        "type": "BinaryReadSettings"
+                                    }
+                                },
+                                "sink": {
+                                    "type": "BinarySink",
+                                    "storeSettings": {
+                                        "type": "AzureBlobFSWriteSettings"
+                                    }
+                                },
+                                "enableStaging": false
+                            },
+                            "inputs": [
+                                {
+                                    "referenceName": "ds_http",
+                                    "type": "DatasetReference",
+                                    "parameters": {
+                                        "path": {
+                                            "value": "@pipeline().parameters.feed",
+                                            "type": "Expression"
+                                        }
+                                    }
+                                }
+                            ],
+                            "outputs": [
+                                {
+                                    "referenceName": "ds_raw",
+                                    "type": "DatasetReference",
+                                    "parameters": {
+                                        "container": {
+                                            "value": "@concat(pipeline().parameters.env,'-raw')",
+                                            "type": "Expression"
+                                        },
+                                        "folder": {
+                                            "value": "@concat('usgs/year=',formatDateTime(pipeline().TriggerTime,'yyyy'))",
+                                            "type": "Expression"
+                                        },
+                                        "file": {
+                                            "value": "@concat(pipeline().RunId,'.json')",
+                                            "type": "Expression"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                "name": "Run_Seismic_Transformation",
+                "description": "Execute the Bronze, Silver and Gold PySpark transformations",
+                "type": "DatabricksJob",
+                "dependsOn": [
+                    {
+                        "activity": "Acquire",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "jobId": "1106944322761301",
+                    "jobParameters": {
+                        "env": {
+                            "value": "@pipeline().parameters.env",
+                            "type": "Expression"
+                        },
+                        "snapshot_path": {
+                            "value": "@if(\n    equals(pipeline().parameters.replay_file,'LIVE'),\n    concat(\n        'usgs/year=',\n        formatDateTime(pipeline().TriggerTime,'yyyy'),\n        '/',\n        pipeline().RunId,\n        '.json'\n    ),\n    if(\n        startsWith(pipeline().parameters.replay_file,'usgs/'),\n        pipeline().parameters.replay_file,\n        concat('usgs/',pipeline().parameters.replay_file)\n    )\n)",
+                            "type": "Expression"
+                        }
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "ls_databricks_serverless",
+                    "type": "LinkedServiceReference"
+                }
+            }
+        ],
+        "concurrency": 1,
+        "parameters": {
+            "env": {
+                "type": "String",
+                "defaultValue": "dev"
+            },
+            "feed": {
+                "type": "String",
+                "defaultValue": "earthquakes/feed/v1.0/summary/all_week.geojson"
+            },
+            "replay_file": {
+                "type": "String",
+                "defaultValue": "LIVE"
+            }
+        },
+        "annotations": [],
+        "lastPublishTime": "2026-12-18T12:55:52Z"
+    },
+    "type": "Microsoft.DataFactory/factories/pipelines"
+}

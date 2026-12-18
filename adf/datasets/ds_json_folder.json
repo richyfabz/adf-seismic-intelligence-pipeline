@@ -1,0 +1,31 @@
+{
+  "name": "ds_json_folder",
+  "properties": {
+    "type": "Json",
+    "linkedServiceName": {
+      "referenceName": "ls_lake",
+      "type": "LinkedServiceReference"
+    },
+    "parameters": {
+      "container": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    },
+    "typeProperties": {
+      "location": {
+        "type": "AzureBlobFSLocation",
+        "fileSystem": {
+          "type": "Expression",
+          "value": "@dataset().container"
+        },
+        "folderPath": {
+          "type": "Expression",
+          "value": "@dataset().folder"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "name": "df_build_facts_and_aggregates",
+  "properties": {
+    "type": "MappingDataFlow",
+    "description": "Resolve six dimension keys, retain revisions, rank current events and aggregate current events.",
+    "typeProperties": {
+      "sources": [
+        {
+          "name": "Silver",
+          "dataset": {
+            "referenceName": "ds_parquet",
+            "type": "DatasetReference"
+          }
+        },
+        {
+          "name": "DimDate",
+          "dataset": {
+            "referenceName": "ds_parquet",
+            "type": "DatasetReference"
+          }
+        },
+        {
+          "name": "DimLocation",
+          "dataset": {
+            "referenceName": "ds_parquet",
+            "type": "DatasetReference"
+          }
+        },
+        {
+          "name": "DimNetwork",
+          "dataset": {
+            "referenceName": "ds_parquet",
+            "type": "DatasetReference"
+          }
+        },
+        {
+          "name": "DimEventtype",
+          "dataset": {
+            "referenceName": "ds_parquet",
+            "type": "DatasetReference"
+          }
+        },
+        {
+          "name": "DimEventstatus",
+          "dataset": {
+            "referenceName": "ds_parquet",
+            "type": "DatasetReference"
+          }
+        },
+        {
+          "name": "DimMagnitudetype",
+          "dataset": {
+            "referenceName": "ds_parquet",
+            "type": "DatasetReference"
+          }
+        }
+      ],
+      "sinks": [
+        {
+          "name": "RevisionFact",
+          "dataset": {
+            "referenceName": "ds_parquet",
+            "type": "DatasetReference"
+          }
+        },
+        {
+          "name": "CurrentFact",
+          "dataset": {
+            "referenceName": "ds_parquet",
+            "type": "DatasetReference"
+          }
+        },
+        {
+          "name": "HourlyAggregate",
+          "dataset": {
+            "referenceName": "ds_parquet",
+            "type": "DatasetReference"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "name": "JoinDimDate"
+        },
+        {
+          "name": "ProjectDimDate"
+        },
+        {
+          "name": "JoinDimLocation"
+        },
+        {
+          "name": "ProjectDimLocation"
+        },
+        {
+          "name": "JoinDimNetwork"
+        },
+        {
+          "name": "ProjectDimNetwork"
+        },
+        {
+          "name": "JoinDimEventtype"
+        },
+        {
+          "name": "ProjectDimEventtype"
+        },
+        {
+          "name": "JoinDimEventstatus"
+        },
+        {
+          "name": "ProjectDimEventstatus"
+        },
+        {
+          "name": "JoinDimMagnitudetype"
+        },
+        {
+          "name": "ProjectDimMagnitudetype"
+        },
+        {
+          "name": "ValidateKeys"
+        },
+        {
+          "name": "RankLatest"
+        },
+        {
+          "name": "Latest"
+        },
+        {
+          "name": "Current"
+        },
+        {
+          "name": "Hourly"
+        }
+      ],
+      "scriptLines": [
+        "source(output(event_id as string, event_ms as long, update_ms as long, magnitude as double, place as string, network_code as string, event_type as string, event_status as string, magnitude_type as string, felt_count as integer, tsunami as integer, significance as integer, longitude as double, latitude as double, depth_km as double, event_time_utc as timestamp, source_updated_at as timestamp, event_date as date, event_hour as timestamp, grid_id as string, magnitude_band as string, depth_category as string, revision_delay_minutes as double, is_reviewed as boolean, is_tsunami_flagged as boolean, event_count as integer, payload_hash as string), allowSchemaDrift: true, validateSchema: false, format: 'parquet') ~> Silver",
+        "source(output(event_date as date, date_key as string, calendar_year as integer, calendar_month as integer, calendar_day as integer), allowSchemaDrift: true, validateSchema: false, format: 'parquet') ~> DimDate",
+        "Silver, DimDate join(Silver@event_date == DimDate@event_date, joinType: 'left', matchType: 'exact', ignoreSpaces: false, broadcast: 'auto') ~> JoinDimDate",
+        "JoinDimDate select(mapColumn(event_id,event_ms,update_ms,magnitude,place,network_code,event_type,event_status,magnitude_type,felt_count,tsunami,significance,longitude,latitude,depth_km,event_time_utc,source_updated_at,event_date = Silver@event_date,event_hour,grid_id,magnitude_band,depth_category,revision_delay_minutes,is_reviewed,is_tsunami_flagged,event_count,payload_hash, date_key = DimDate@date_key), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> ProjectDimDate",
+        "source(output(grid_id as string, location_key as string), allowSchemaDrift: true, validateSchema: false, format: 'parquet') ~> DimLocation",
+        "ProjectDimDate, DimLocation join(ProjectDimDate@grid_id == DimLocation@grid_id, joinType: 'left', matchType: 'exact', ignoreSpaces: false, broadcast: 'auto') ~> JoinDimLocation",
+        "JoinDimLocation select(mapColumn(event_id,event_ms,update_ms,magnitude,place,network_code,event_type,event_status,magnitude_type,felt_count,tsunami,significance,longitude,latitude,depth_km,event_time_utc,source_updated_at,event_date,event_hour,grid_id = ProjectDimDate@grid_id,magnitude_band,depth_category,revision_delay_minutes,is_reviewed,is_tsunami_flagged,event_count,payload_hash,date_key, location_key = DimLocation@location_key), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> ProjectDimLocation",
+        "source(output(network_code as string, network_key as string), allowSchemaDrift: true, validateSchema: false, format: 'parquet') ~> DimNetwork",
+        "ProjectDimLocation, DimNetwork join(ProjectDimLocation@network_code == DimNetwork@network_code, joinType: 'left', matchType: 'exact', ignoreSpaces: false, broadcast: 'auto') ~> JoinDimNetwork",
+        "JoinDimNetwork select(mapColumn(event_id,event_ms,update_ms,magnitude,place,network_code = ProjectDimLocation@network_code,event_type,event_status,magnitude_type,felt_count,tsunami,significance,longitude,latitude,depth_km,event_time_utc,source_updated_at,event_date,event_hour,grid_id,magnitude_band,depth_category,revision_delay_minutes,is_reviewed,is_tsunami_flagged,event_count,payload_hash,date_key,location_key, network_key = DimNetwork@network_key), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> ProjectDimNetwork",
+        "source(output(event_type as string, event_type_key as string), allowSchemaDrift: true, validateSchema: false, format: 'parquet') ~> DimEventtype",
+        "ProjectDimNetwork, DimEventtype join(ProjectDimNetwork@event_type == DimEventtype@event_type, joinType: 'left', matchType: 'exact', ignoreSpaces: false, broadcast: 'auto') ~> JoinDimEventtype",
+        "JoinDimEventtype select(mapColumn(event_id,event_ms,update_ms,magnitude,place,network_code,event_type = ProjectDimNetwork@event_type,event_status,magnitude_type,felt_count,tsunami,significance,longitude,latitude,depth_km,event_time_utc,source_updated_at,event_date,event_hour,grid_id,magnitude_band,depth_category,revision_delay_minutes,is_reviewed,is_tsunami_flagged,event_count,payload_hash,date_key,location_key,network_key, event_type_key = DimEventtype@event_type_key), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> ProjectDimEventtype",
+        "source(output(event_status as string, event_status_key as string), allowSchemaDrift: true, validateSchema: false, format: 'parquet') ~> DimEventstatus",
+        "ProjectDimEventtype, DimEventstatus join(ProjectDimEventtype@event_status == DimEventstatus@event_status, joinType: 'left', matchType: 'exact', ignoreSpaces: false, broadcast: 'auto') ~> JoinDimEventstatus",
+        "JoinDimEventstatus select(mapColumn(event_id,event_ms,update_ms,magnitude,place,network_code,event_type,event_status = ProjectDimEventtype@event_status,magnitude_type,felt_count,tsunami,significance,longitude,latitude,depth_km,event_time_utc,source_updated_at,event_date,event_hour,grid_id,magnitude_band,depth_category,revision_delay_minutes,is_reviewed,is_tsunami_flagged,event_count,payload_hash,date_key,location_key,network_key,event_type_key, event_status_key = DimEventstatus@event_status_key), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> ProjectDimEventstatus",
+        "source(output(magnitude_type as string, magnitude_type_key as string), allowSchemaDrift: true, validateSchema: false, format: 'parquet') ~> DimMagnitudetype",
+        "ProjectDimEventstatus, DimMagnitudetype join(ProjectDimEventstatus@magnitude_type == DimMagnitudetype@magnitude_type, joinType: 'left', matchType: 'exact', ignoreSpaces: false, broadcast: 'auto') ~> JoinDimMagnitudetype",
+        "JoinDimMagnitudetype select(mapColumn(event_id,event_ms,update_ms,magnitude,place,network_code,event_type,event_status,magnitude_type = ProjectDimEventstatus@magnitude_type,felt_count,tsunami,significance,longitude,latitude,depth_km,event_time_utc,source_updated_at,event_date,event_hour,grid_id,magnitude_band,depth_category,revision_delay_minutes,is_reviewed,is_tsunami_flagged,event_count,payload_hash,date_key,location_key,network_key,event_type_key,event_status_key, magnitude_type_key = DimMagnitudetype@magnitude_type_key), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> ProjectDimMagnitudetype",
+        "ProjectDimMagnitudetype assert(expectTrue(!isNull(date_key) && !isNull(location_key) && !isNull(network_key) && !isNull(event_type_key) && !isNull(event_status_key) && !isNull(magnitude_type_key), false, 'FK_PRESENT', null, 'Missing dimension key'), failOnError: true) ~> ValidateKeys",
+        "ValidateKeys sink(allowSchemaDrift: true, validateSchema: false, format: 'parquet', skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> RevisionFact",
+        "ValidateKeys window(over(event_id), desc(update_ms, true), latest_rank = rowNumber()) ~> RankLatest",
+        "RankLatest filter(latest_rank == 1) ~> Latest",
+        "Latest select(mapColumn(event_id,event_ms,update_ms,magnitude,place,network_code,event_type,event_status,magnitude_type,felt_count,tsunami,significance,longitude,latitude,depth_km,event_time_utc,source_updated_at,event_date,event_hour,grid_id,magnitude_band,depth_category,revision_delay_minutes,is_reviewed,is_tsunami_flagged,event_count,payload_hash,date_key,location_key,network_key,event_type_key,event_status_key,magnitude_type_key), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> Current",
+        "Current sink(allowSchemaDrift: true, validateSchema: false, format: 'parquet', skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> CurrentFact",
+        "Current aggregate(groupBy(event_hour, location_key), event_count = count(), avg_magnitude = avg(magnitude), max_magnitude = max(magnitude), avg_depth_km = avg(depth_km), felt_total = sum(felt_count), reviewed_count = sum(iif(is_reviewed,1,0)), tsunami_count = sum(iif(is_tsunami_flagged,1,0))) ~> Hourly",
+        "Hourly sink(allowSchemaDrift: true, validateSchema: false, format: 'parquet', skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> HourlyAggregate"
+      ]
+    }
+  }
+}

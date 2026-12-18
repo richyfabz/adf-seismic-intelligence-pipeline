@@ -1,0 +1,35 @@
+{
+  "name": "df_raw_to_bronze",
+  "properties": {
+    "type": "MappingDataFlow",
+    "description": "Parse and reserialize the envelope; retain nested features, nulls and duplicate events.",
+    "typeProperties": {
+      "sources": [
+        {
+          "name": "Raw",
+          "dataset": {
+            "referenceName": "ds_json_file",
+            "type": "DatasetReference"
+          }
+        }
+      ],
+      "sinks": [
+        {
+          "name": "Bronze",
+          "dataset": {
+            "referenceName": "ds_json_folder",
+            "type": "DatasetReference"
+          }
+        }
+      ],
+      "transformations": [],
+      "scriptLines": [
+        "parameters{",
+        "    snapshot_file as string",
+        "}",
+        "source(output(type as string, metadata as (generated as long, url as string, title as string, status as integer, api as string, count as integer), bbox as double[], features as (type as string, id as string, properties as (mag as double, place as string, time as long, updated as long, tz as integer, url as string, detail as string, felt as integer, cdi as double, mmi as double, alert as string, status as string, tsunami as integer, sig as integer, net as string, code as string, ids as string, sources as string, types as string, nst as integer, dmin as double, rms as double, gap as double, magType as string, type as string, title as string), geometry as (type as string, coordinates as double[]))[]), allowSchemaDrift: true, validateSchema: false, format: 'json', documentForm: 'singleDocument') ~> Raw",
+        "Raw sink(allowSchemaDrift: true, validateSchema: false, format: 'json', documentForm: 'documentPerLine', partitionFileNames:[$snapshot_file], partitionBy('hash', 1), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> Bronze"
+      ]
+    }
+  }
+}

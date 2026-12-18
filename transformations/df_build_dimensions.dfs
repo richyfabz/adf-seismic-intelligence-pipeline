@@ -1,0 +1,25 @@
+source(output(event_id as string, event_ms as long, update_ms as long, magnitude as double, place as string, network_code as string, event_type as string, event_status as string, magnitude_type as string, felt_count as integer, tsunami as integer, significance as integer, longitude as double, latitude as double, depth_km as double, event_time_utc as timestamp, source_updated_at as timestamp, event_date as date, event_hour as timestamp, grid_id as string, magnitude_band as string, depth_category as string, revision_delay_minutes as double, is_reviewed as boolean, is_tsunami_flagged as boolean, event_count as integer, payload_hash as string), allowSchemaDrift: true, validateSchema: false, format: 'parquet') ~> Silver
+Silver aggregate(groupBy(event_date), member_count = count()) ~> GroupDate
+GroupDate derive(date_key = sha2(256, 'date', toString(event_date)), calendar_year = year(event_date), calendar_month = month(event_date), calendar_day = dayOfMonth(event_date)) ~> KeyDate
+KeyDate select(mapColumn(event_date,date_key,calendar_year,calendar_month,calendar_day), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> SelectDimDate
+SelectDimDate sink(allowSchemaDrift: true, validateSchema: false, format: 'parquet', skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> DimDate
+Silver aggregate(groupBy(grid_id), member_count = count()) ~> GroupLocation
+GroupLocation derive(location_key = sha2(256, 'location', toString(grid_id))) ~> KeyLocation
+KeyLocation select(mapColumn(grid_id,location_key), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> SelectDimLocation
+SelectDimLocation sink(allowSchemaDrift: true, validateSchema: false, format: 'parquet', skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> DimLocation
+Silver aggregate(groupBy(network_code), member_count = count()) ~> GroupNetwork
+GroupNetwork derive(network_key = sha2(256, 'network', toString(network_code))) ~> KeyNetwork
+KeyNetwork select(mapColumn(network_code,network_key), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> SelectDimNetwork
+SelectDimNetwork sink(allowSchemaDrift: true, validateSchema: false, format: 'parquet', skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> DimNetwork
+Silver aggregate(groupBy(event_type), member_count = count()) ~> GroupEventtype
+GroupEventtype derive(event_type_key = sha2(256, 'event_type', toString(event_type))) ~> KeyEventtype
+KeyEventtype select(mapColumn(event_type,event_type_key), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> SelectDimEventtype
+SelectDimEventtype sink(allowSchemaDrift: true, validateSchema: false, format: 'parquet', skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> DimEventtype
+Silver aggregate(groupBy(event_status), member_count = count()) ~> GroupEventstatus
+GroupEventstatus derive(event_status_key = sha2(256, 'event_status', toString(event_status))) ~> KeyEventstatus
+KeyEventstatus select(mapColumn(event_status,event_status_key), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> SelectDimEventstatus
+SelectDimEventstatus sink(allowSchemaDrift: true, validateSchema: false, format: 'parquet', skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> DimEventstatus
+Silver aggregate(groupBy(magnitude_type), member_count = count()) ~> GroupMagnitudetype
+GroupMagnitudetype derive(magnitude_type_key = sha2(256, 'magnitude_type', toString(magnitude_type))) ~> KeyMagnitudetype
+KeyMagnitudetype select(mapColumn(magnitude_type,magnitude_type_key), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> SelectDimMagnitudetype
+SelectDimMagnitudetype sink(allowSchemaDrift: true, validateSchema: false, format: 'parquet', skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> DimMagnitudetype

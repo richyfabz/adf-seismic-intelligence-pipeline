@@ -1,0 +1,7 @@
+{
+  "grain": "grid_id",
+  "columns": {
+    "grid_id": "string",
+    "location_key": "string"
+  }
+}

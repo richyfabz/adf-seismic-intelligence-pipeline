@@ -1,0 +1,428 @@
+{
+  "name": "pl_seismic_end_to_end",
+  "properties": {
+    "concurrency": 1,
+    "parameters": {
+      "env": {
+        "type": "String",
+        "defaultValue": "dev"
+      },
+      "feed": {
+        "type": "String",
+        "defaultValue": "earthquakes/feed/v1.0/summary/all_week.geojson"
+      },
+      "replay_file": {
+        "type": "String",
+        "defaultValue": ""
+      }
+    },
+    "activities": [
+      {
+        "name": "Acquire",
+        "type": "IfCondition",
+        "dependsOn": [],
+        "typeProperties": {
+          "expression": {
+            "type": "Expression",
+            "value": "@empty(pipeline().parameters.replay_file)"
+          },
+          "ifTrueActivities": [
+            {
+              "name": "Ingest",
+              "type": "Copy",
+              "dependsOn": [],
+              "description": "Preserve original HTTP response bytes in a unique file.",
+              "policy": {
+                "timeout": "0.00:05:00",
+                "retry": 2,
+                "retryIntervalInSeconds": 30
+              },
+              "inputs": [
+                {
+                  "referenceName": "ds_http",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "path": {
+                      "type": "Expression",
+                      "value": "@pipeline().parameters.feed"
+                    }
+                  }
+                }
+              ],
+              "outputs": [
+                {
+                  "referenceName": "ds_raw",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "container": {
+                      "type": "Expression",
+                      "value": "@concat(pipeline().parameters.env,'-raw')"
+                    },
+                    "folder": "usgs",
+                    "file": {
+                      "type": "Expression",
+                      "value": "@concat(pipeline().RunId,'.json')"
+                    }
+                  }
+                }
+              ],
+              "typeProperties": {
+                "source": {
+                  "type": "BinarySource",
+                  "storeSettings": {
+                    "type": "HttpReadSettings",
+                    "requestMethod": "GET"
+                  }
+                },
+                "sink": {
+                  "type": "BinarySink",
+                  "storeSettings": {
+                    "type": "AzureBlobFSWriteSettings"
+                  }
+                }
+              }
+            }
+          ],
+          "ifFalseActivities": []
+        }
+      },
+      {
+        "name": "FormatBronze",
+        "type": "ExecuteDataFlow",
+        "dependsOn": [
+          {
+            "activity": "Acquire",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0
+        },
+        "typeProperties": {
+          "dataflow": {
+            "referenceName": "df_raw_to_bronze",
+            "type": "DataFlowReference",
+            "datasetParameters": {
+              "Raw": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-raw')"
+                },
+                "folder": "usgs",
+                "file": {
+                  "type": "Expression",
+                  "value": "@if(empty(pipeline().parameters.replay_file),concat(pipeline().RunId,'.json'),pipeline().parameters.replay_file)"
+                }
+              },
+              "Bronze": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-bronze')"
+                },
+                "folder": "usgs"
+              }
+            },
+            "parameters": {
+              "snapshot_file": {
+                "type": "Expression",
+                "value": "@concat('''',pipeline().RunId,'.json','''')"
+              }
+            }
+          },
+          "compute": {
+            "coreCount": 8,
+            "computeType": "General"
+          },
+          "traceLevel": "Fine"
+        }
+      },
+      {
+        "name": "RefineSilver",
+        "type": "ExecuteDataFlow",
+        "dependsOn": [
+          {
+            "activity": "FormatBronze",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0
+        },
+        "typeProperties": {
+          "dataflow": {
+            "referenceName": "df_bronze_to_silver",
+            "type": "DataFlowReference",
+            "datasetParameters": {
+              "Bronze": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-bronze')"
+                },
+                "folder": "usgs"
+              },
+              "Silver": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-silver')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/events')"
+                }
+              },
+              "Quarantine": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-quarantine')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/events')"
+                }
+              }
+            }
+          },
+          "compute": {
+            "coreCount": 8,
+            "computeType": "General"
+          },
+          "traceLevel": "Fine"
+        }
+      },
+      {
+        "name": "BuildDimensions",
+        "type": "ExecuteDataFlow",
+        "dependsOn": [
+          {
+            "activity": "RefineSilver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0
+        },
+        "typeProperties": {
+          "dataflow": {
+            "referenceName": "df_build_dimensions",
+            "type": "DataFlowReference",
+            "datasetParameters": {
+              "Silver": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-silver')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/events')"
+                }
+              },
+              "DimDate": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/dimensions/dim_date')"
+                }
+              },
+              "DimLocation": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/dimensions/dim_location')"
+                }
+              },
+              "DimNetwork": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/dimensions/dim_network')"
+                }
+              },
+              "DimEventtype": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/dimensions/dim_event_type')"
+                }
+              },
+              "DimEventstatus": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/dimensions/dim_event_status')"
+                }
+              },
+              "DimMagnitudetype": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/dimensions/dim_magnitude_type')"
+                }
+              }
+            }
+          },
+          "compute": {
+            "coreCount": 8,
+            "computeType": "General"
+          },
+          "traceLevel": "Fine"
+        }
+      },
+      {
+        "name": "BuildFacts",
+        "type": "ExecuteDataFlow",
+        "dependsOn": [
+          {
+            "activity": "BuildDimensions",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0
+        },
+        "typeProperties": {
+          "dataflow": {
+            "referenceName": "df_build_facts_and_aggregates",
+            "type": "DataFlowReference",
+            "datasetParameters": {
+              "Silver": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-silver')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/events')"
+                }
+              },
+              "DimDate": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/dimensions/dim_date')"
+                }
+              },
+              "DimLocation": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/dimensions/dim_location')"
+                }
+              },
+              "DimNetwork": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/dimensions/dim_network')"
+                }
+              },
+              "DimEventtype": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/dimensions/dim_event_type')"
+                }
+              },
+              "DimEventstatus": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/dimensions/dim_event_status')"
+                }
+              },
+              "DimMagnitudetype": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/dimensions/dim_magnitude_type')"
+                }
+              },
+              "RevisionFact": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/facts/fact_seismic_event_revision')"
+                }
+              },
+              "CurrentFact": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/facts/fact_seismic_event')"
+                }
+              },
+              "HourlyAggregate": {
+                "container": {
+                  "type": "Expression",
+                  "value": "@concat(pipeline().parameters.env,'-gold')"
+                },
+                "folder": {
+                  "type": "Expression",
+                  "value": "@concat('runs/',pipeline().RunId,'/aggregates/agg_hourly_seismic')"
+                }
+              }
+            }
+          },
+          "compute": {
+            "coreCount": 8,
+            "computeType": "General"
+          },
+          "traceLevel": "Fine"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,2 @@
+# Live ingestion
+Source: https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_week.geojson (bootstrap); all_day.geojson for overlapping scheduled batches. Anonymous HTTPS GET. HTTP Binary dataset and Binary Copy preserve bytes instead of flattening. Raw path usgs/<run-id>.json. Inspect metadata.count and features length. Copy retries twice; replay_file bypasses HTTP and points to an existing raw filename. A retry within the same run can rewrite its own incomplete file; completed snapshots are not intentionally overwritten.

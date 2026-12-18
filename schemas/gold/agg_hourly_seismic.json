@@ -1,0 +1,14 @@
+{
+  "grain": "event_hour + location_key",
+  "columns": {
+    "event_hour": "timestamp",
+    "location_key": "string",
+    "event_count": "long",
+    "avg_magnitude": "double",
+    "max_magnitude": "double",
+    "avg_depth_km": "double",
+    "felt_total": "long",
+    "reviewed_count": "long",
+    "tsunami_count": "long"
+  }
+}

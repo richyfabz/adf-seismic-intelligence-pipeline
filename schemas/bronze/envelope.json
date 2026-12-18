@@ -1,0 +1,9 @@
+{
+  "grain": "one formatted API response",
+  "columns": {
+    "type": "string",
+    "metadata": "(generated as long, url as string, title as string, status as integer, api as string, count as integer)",
+    "bbox": "double[]",
+    "features": "(type as string, id as string, properties as (mag as double, place as string, time as long, updated as long, tz as integer, url as string, detail as string, felt as integer, cdi as double, mmi as double, alert as string, status as string, tsunami as integer, sig as integer, net as string, code as string, ids as string, sources as string, types as string, nst as integer, dmin as double, rms as double, gap as double, magType as string, type as string, title as string), geometry as (type as string, coordinates as double[]))[]"
+  }
+}

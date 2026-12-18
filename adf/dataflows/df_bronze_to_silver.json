@@ -1,0 +1,77 @@
+{
+  "name": "df_bronze_to_silver",
+  "properties": {
+    "type": "MappingDataFlow",
+    "description": "Flatten all Bronze snapshots; validate, enrich and retain one row per event/update pair.",
+    "typeProperties": {
+      "sources": [
+        {
+          "name": "Bronze",
+          "dataset": {
+            "referenceName": "ds_json_folder",
+            "type": "DatasetReference"
+          }
+        }
+      ],
+      "sinks": [
+        {
+          "name": "Silver",
+          "dataset": {
+            "referenceName": "ds_parquet",
+            "type": "DatasetReference"
+          }
+        },
+        {
+          "name": "Quarantine",
+          "dataset": {
+            "referenceName": "ds_parquet",
+            "type": "DatasetReference"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "name": "Flatten"
+        },
+        {
+          "name": "Extract"
+        },
+        {
+          "name": "Quality"
+        },
+        {
+          "name": "Route"
+        },
+        {
+          "name": "Normalize"
+        },
+        {
+          "name": "Features"
+        },
+        {
+          "name": "RankRevision"
+        },
+        {
+          "name": "UniqueRevision"
+        },
+        {
+          "name": "Project"
+        }
+      ],
+      "scriptLines": [
+        "source(output(type as string, metadata as (generated as long, url as string, title as string, status as integer, api as string, count as integer), bbox as double[], features as (type as string, id as string, properties as (mag as double, place as string, time as long, updated as long, tz as integer, url as string, detail as string, felt as integer, cdi as double, mmi as double, alert as string, status as string, tsunami as integer, sig as integer, net as string, code as string, ids as string, sources as string, types as string, nst as integer, dmin as double, rms as double, gap as double, magType as string, type as string, title as string), geometry as (type as string, coordinates as double[]))[]), allowSchemaDrift: true, validateSchema: false, format: 'json', documentForm: 'documentPerLine') ~> Bronze",
+        "Bronze foldDown(unroll(features), mapColumn(event_id = features.id, event_ms = features.properties.time, update_ms = features.properties.updated, magnitude = features.properties.mag, place = features.properties.place, network_code = features.properties.net, event_type = features.properties.type, event_status = features.properties.status, magnitude_type = features.properties.magType, felt_count = features.properties.felt, tsunami = features.properties.tsunami, significance = features.properties.sig, coords = features.geometry.coordinates, snapshot_ms = metadata.generated), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> Flatten",
+        "Flatten derive(longitude = coords[1], latitude = coords[2], depth_km = coords[3], event_id = trim(event_id)) ~> Extract",
+        "Extract derive(error_reason = case(isNull(event_id) || event_id == '', 'MISSING_ID', isNull(event_ms) || isNull(update_ms) || event_ms <= 0 || update_ms < event_ms, 'INVALID_TIME', isNull(latitude) || isNull(longitude) || abs(latitude)>90 || abs(longitude)>180 || coalesce(size(coords),0)!=3, 'INVALID_COORDINATES', coalesce(felt_count,0)<0, 'INVALID_FELT', '')) ~> Quality",
+        "Quality split(error_reason != '', disjoint: true) ~> Route@(Rejected, Accepted)",
+        "Route@Accepted derive(event_time_utc = toTimestamp(event_ms), source_updated_at = toTimestamp(update_ms), network_code = iif(isNull(network_code) || trim(network_code)== '', 'unknown', lower(trim(network_code))), event_type = iif(isNull(event_type) || trim(event_type)== '', 'unknown', lower(trim(event_type))), event_status = iif(isNull(event_status) || trim(event_status)== '', 'unknown', lower(trim(event_status))), magnitude_type = iif(isNull(magnitude_type) || trim(magnitude_type)== '', 'unknown', lower(trim(magnitude_type)))) ~> Normalize",
+        "Normalize derive(event_date = toDate(event_time_utc), event_hour = toTimestamp(toString(event_time_utc,'yyyy-MM-dd HH:00:00'),'yyyy-MM-dd HH:mm:ss'), grid_id = concat(toString(iif(latitude==90,89,floor(latitude))),':',toString(iif(longitude==180,-180,floor(longitude)))), magnitude_band = case(isNull(magnitude),'unknown',magnitude<2,'micro',magnitude<4,'minor',magnitude<5,'light',magnitude<6,'moderate',magnitude<7,'strong','major_or_greater'), depth_category = case(isNull(depth_km),'unknown',depth_km<70,'shallow',depth_km<300,'intermediate','deep'), revision_delay_minutes = toDouble(update_ms-event_ms)/60000.0, is_reviewed = event_status=='reviewed', is_tsunami_flagged = iif(isNull(tsunami),toBoolean(null()),tsunami==1), event_count = 1, payload_hash = sha2(256,event_id,event_ms,update_ms,magnitude,place,longitude,latitude,depth_km,network_code,event_type,event_status,magnitude_type,felt_count,tsunami,significance)) ~> Features",
+        "Features window(over(event_id, update_ms), desc(snapshot_ms, true), desc(payload_hash, true), revision_rank = rowNumber()) ~> RankRevision",
+        "RankRevision filter(revision_rank == 1) ~> UniqueRevision",
+        "UniqueRevision select(mapColumn(event_id,event_ms,update_ms,magnitude,place,network_code,event_type,event_status,magnitude_type,felt_count,tsunami,significance,longitude,latitude,depth_km,event_time_utc,source_updated_at,event_date,event_hour,grid_id,magnitude_band,depth_category,revision_delay_minutes,is_reviewed,is_tsunami_flagged,event_count,payload_hash), skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> Project",
+        "Project sink(allowSchemaDrift: true, validateSchema: false, format: 'parquet', skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> Silver",
+        "Route@Rejected sink(allowSchemaDrift: true, validateSchema: false, format: 'parquet', skipDuplicateMapInputs: true, skipDuplicateMapOutputs: true) ~> Quarantine"
+      ]
+    }
+  }
+}

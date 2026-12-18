@@ -1,0 +1,13 @@
+{
+  "environment": "prod",
+  "resource_group": "rg-seismic-intelligence",
+  "factory": "REPLACE",
+  "storage_account": "REPLACE",
+  "containers": [
+    "prod-raw",
+    "prod-bronze",
+    "prod-silver",
+    "prod-gold",
+    "prod-quarantine"
+  ]
+}

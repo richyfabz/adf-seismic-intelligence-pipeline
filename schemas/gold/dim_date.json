@@ -1,0 +1,10 @@
+{
+  "grain": "event_date",
+  "columns": {
+    "event_date": "date",
+    "date_key": "string",
+    "calendar_year": "integer",
+    "calendar_month": "integer",
+    "calendar_day": "integer"
+  }
+}
